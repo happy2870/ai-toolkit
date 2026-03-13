@@ -3,7 +3,9 @@ import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext
 import {
   LexicalTypeaheadMenuPlugin,
   MenuOption,
+  type MenuTextMatch,
 } from '@lexical/react/LexicalTypeaheadMenuPlugin'
+import type { TextNode } from 'lexical'
 import { createPortal } from 'react-dom'
 import { INSERT_CONTEXT_BLOCK_COMMAND } from '../context-block'
 import { INSERT_QUERY_BLOCK_COMMAND } from '../query-block'
@@ -15,20 +17,19 @@ import type {
   QueryBlockType,
   VariableBlockType,
 } from '../../types'
-import { useBasicTypeaheadTriggerMatch } from '../../utils'
 
 class PickerOption extends MenuOption {
   title: string
   icon: string
   keywords: string[]
-  onSelect: (queryString: string) => void
+  onSelect: () => void
 
   constructor(
     title: string,
     options: {
       icon: string
       keywords?: string[]
-      onSelect: (queryString: string) => void
+      onSelect: () => void
     },
   ) {
     super(title)
@@ -47,6 +48,28 @@ interface ComponentPickerBlockProps {
   variableBlock?: VariableBlockType
 }
 
+function useTriggerMatch(trigger: string) {
+  return useCallback(
+    (text: string): MenuTextMatch | null => {
+      // Match trigger at end of text, possibly preceded by whitespace or start
+      const regex = new RegExp(
+        `(^|\\s|\\()([${trigger.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}]((?:[^\\s${trigger.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}]){0,75}))$`,
+      )
+      const match = regex.exec(text)
+      if (match !== null) {
+        const maybeLeadingWhitespace = match[1]
+        return {
+          leadOffset: match.index + maybeLeadingWhitespace.length,
+          matchingString: match[3],
+          replaceableString: match[2],
+        }
+      }
+      return null
+    },
+    [trigger],
+  )
+}
+
 export function ComponentPickerBlock({
   triggerString = '/',
   contextBlock,
@@ -57,9 +80,7 @@ export function ComponentPickerBlock({
   const [editor] = useLexicalComposerContext()
   const [queryString, setQueryString] = useState<string | null>(null)
 
-  const checkForTriggerMatch = useBasicTypeaheadTriggerMatch(triggerString, {
-    minLength: 0,
-  })
+  const checkForTriggerMatch = useTriggerMatch(triggerString)
 
   const options = useMemo(() => {
     const items: PickerOption[] = []
@@ -83,7 +104,7 @@ export function ComponentPickerBlock({
           icon: '❓',
           keywords: ['query', 'question', 'input'],
           onSelect: () => {
-            editor.dispatchCommand(INSERT_QUERY_BLOCK_COMMAND, undefined)
+            editor.dispatchCommand(INSERT_QUERY_BLOCK_COMMAND, undefined as any)
             queryBlock.onInsert?.()
           },
         }),
@@ -96,7 +117,10 @@ export function ComponentPickerBlock({
           icon: '💬',
           keywords: ['history', 'conversation', 'chat'],
           onSelect: () => {
-            editor.dispatchCommand(INSERT_HISTORY_BLOCK_COMMAND, historyBlock.history || { user: 'user', assistant: 'assistant' })
+            editor.dispatchCommand(
+              INSERT_HISTORY_BLOCK_COMMAND,
+              historyBlock.history || { user: 'user', assistant: 'assistant' },
+            )
             historyBlock.onInsert?.()
           },
         }),
@@ -133,16 +157,16 @@ export function ComponentPickerBlock({
   const onSelectOption = useCallback(
     (
       selectedOption: PickerOption,
-      nodeToReplace: ReturnType<typeof import('lexical').$createTextNode> | null,
+      nodeToReplace: TextNode | null,
       closeMenu: () => void,
     ) => {
       editor.update(() => {
         if (nodeToReplace) nodeToReplace.remove()
-        selectedOption.onSelect(queryString || '')
+        selectedOption.onSelect()
         closeMenu()
       })
     },
-    [editor, queryString],
+    [editor],
   )
 
   return (
@@ -154,29 +178,28 @@ export function ComponentPickerBlock({
       menuRenderFn={(
         anchorElementRef,
         { selectedIndex, selectOptionAndCleanUp, setHighlightedIndex },
-      ) =>
-        anchorElementRef.current && options.length
-          ? createPortal(
-              <div className="typeahead-menu">
-                {options.map((option, i) => (
-                  <div
-                    key={option.key}
-                    className={`typeahead-item ${selectedIndex === i ? 'selected' : ''}`}
-                    onClick={() => {
-                      setHighlightedIndex(i)
-                      selectOptionAndCleanUp(option)
-                    }}
-                    onMouseEnter={() => setHighlightedIndex(i)}
-                  >
-                    <span>{option.icon}</span>
-                    <span>{option.title}</span>
-                  </div>
-                ))}
-              </div>,
-              anchorElementRef.current,
-            )
-          : null
-      }
+      ) => {
+        if (!anchorElementRef.current || options.length === 0) return null
+        return createPortal(
+          <div className="typeahead-menu">
+            {options.map((option, i) => (
+              <div
+                key={option.key}
+                className={`typeahead-item ${selectedIndex === i ? 'selected' : ''}`}
+                onClick={() => {
+                  setHighlightedIndex(i)
+                  selectOptionAndCleanUp(option)
+                }}
+                onMouseEnter={() => setHighlightedIndex(i)}
+              >
+                <span>{option.icon}</span>
+                <span>{option.title}</span>
+              </div>
+            ))}
+          </div>,
+          anchorElementRef.current,
+        )
+      }}
     />
   )
 }
