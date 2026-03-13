@@ -10,10 +10,13 @@ export function App() {
           </Link>
           <div className="flex gap-6 text-sm text-gray-400">
             <Link to="/prompt-editor" className="hover:text-white transition-colors">
-              Prompt Editor
+              프롬프트 편집기
             </Link>
             <Link to="/chat-renderer" className="hover:text-white transition-colors">
-              Chat Renderer
+              채팅 렌더러
+            </Link>
+            <Link to="/chat" className="hover:text-white transition-colors">
+              AI 채팅
             </Link>
           </div>
         </div>

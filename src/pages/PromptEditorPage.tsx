@@ -44,18 +44,18 @@ export function PromptEditorPage() {
   return (
     <EventEmitterContext.Provider value={eventEmitter}>
       <div className="max-w-5xl mx-auto py-12 px-6">
-        <h1 className="text-3xl font-bold mb-2">Prompt Editor</h1>
+        <h1 className="text-3xl font-bold mb-2">프롬프트 편집기</h1>
         <p className="text-gray-400 mb-8">
-          A Lexical-based rich text editor with template variable blocks. Type{' '}
-          <code className="bg-gray-800 px-2 py-0.5 rounded text-sm">/</code> to
-          insert blocks or{' '}
-          <code className="bg-gray-800 px-2 py-0.5 rounded text-sm">{'{'}</code>{' '}
-          to insert variables.
+          Lexical 기반 리치 텍스트 편집기입니다.{' '}
+          <code className="bg-gray-800 px-2 py-0.5 rounded text-sm">/</code>로
+          블록을 삽입하거나{' '}
+          <code className="bg-gray-800 px-2 py-0.5 rounded text-sm">{'{'}</code>로
+          변수를 삽입할 수 있습니다.
         </p>
 
         <div className="bg-gray-900 border border-gray-700 rounded-xl overflow-hidden mb-6">
           <div className="border-b border-gray-700 px-4 py-2 text-xs text-gray-500 uppercase tracking-wider">
-            Editor
+            편집기
           </div>
           <PromptEditor
             value=""
@@ -69,10 +69,10 @@ export function PromptEditorPage() {
 
         <div className="bg-gray-900 border border-gray-700 rounded-xl overflow-hidden">
           <div className="border-b border-gray-700 px-4 py-2 text-xs text-gray-500 uppercase tracking-wider">
-            Output
+            출력
           </div>
           <pre className="p-4 text-sm text-gray-300 whitespace-pre-wrap min-h-[80px]">
-            {output || '(Start typing above...)'}
+            {output || '(위에서 입력을 시작하세요...)'}
           </pre>
         </div>
       </div>

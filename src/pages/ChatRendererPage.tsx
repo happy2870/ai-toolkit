@@ -9,6 +9,14 @@ import { EventEmitter, EventEmitterContext } from '@/utils/event-emitter'
 
 const STORAGE_PREFIX = 'ai-toolkit'
 
+const DEFAULT_SYSTEM_PROMPT = `당신은 도움이 되는 AI 어시스턴트입니다. 응답 시 다음 형식을 활용할 수 있습니다:
+
+- 데이터 시각화가 필요하면 \`\`\`echarts 코드 블록 안에 ECharts option JSON을 작성하세요.
+- 흐름도나 다이어그램이 필요하면 \`\`\`mermaid 코드 블록을 사용하세요.
+- 수식은 LaTeX 형식(\\\\(...\\\\) 또는 \\\\[...\\\\])으로 작성하세요.
+- 코드는 적절한 언어 태그와 함께 코드 블록으로 작성하세요.
+- 비교나 정리는 마크다운 테이블을 활용하세요.`
+
 const systemPromptVariables = {
   value: ['tone', 'language', 'role', 'style', 'domain', 'output_format'],
 }
@@ -16,10 +24,10 @@ const systemPromptVariables = {
 const eventEmitter = new EventEmitter()
 
 const examplePrompts = [
-  'Explain React Server Components in simple terms',
-  'Write a Python quicksort with time complexity analysis',
-  'Compare REST vs GraphQL with a markdown table',
-  'Show monthly sales data as an ECharts bar chart using ```echarts code block',
+  'React Server Components를 쉽게 설명해 주세요',
+  'Python 퀵소트를 시간복잡도 분석과 함께 작성해 주세요',
+  'REST vs GraphQL을 마크다운 테이블로 비교해 주세요',
+  '```echarts 코드 블록으로 월별 매출 데이터를 바 차트로 보여주세요',
 ]
 
 export function ChatRendererPage() {
@@ -31,7 +39,7 @@ export function ChatRendererPage() {
   )
   const [showKey, setShowKey] = useState(false)
   const [promptTemplate, setPromptTemplate] = useState(
-    () => localStorage.getItem(`${STORAGE_PREFIX}-prompt-template`) || '',
+    () => localStorage.getItem(`${STORAGE_PREFIX}-prompt-template`) || DEFAULT_SYSTEM_PROMPT,
   )
   const [varValues, setVarValues] = useState<Record<string, string>>(
     () => {
@@ -106,9 +114,9 @@ export function ChatRendererPage() {
     <div className="max-w-4xl mx-auto py-8 px-6 flex flex-col h-[calc(100vh-64px)]">
       {/* Header */}
       <div className="mb-4">
-        <h1 className="text-3xl font-bold mb-1">AI Chat Renderer</h1>
+        <h1 className="text-3xl font-bold mb-1">AI 채팅</h1>
         <p className="text-gray-400 text-sm">
-          Real-time streaming chat with markdown, syntax highlighting, ECharts, and more.
+          실시간 스트리밍 채팅 — 마크다운, 구문 강조, ECharts 등을 지원합니다.
         </p>
       </div>
 
@@ -146,14 +154,14 @@ export function ChatRendererPage() {
               : 'text-gray-500 hover:text-gray-300 hover:bg-gray-800'
           }`}
         >
-          System Prompt {resolvedSystemPrompt.trim() ? '(on)' : ''}
+          시스템 프롬프트 {resolvedSystemPrompt.trim() ? '(활성)' : ''}
         </button>
         {messages.length > 0 && (
           <button
             onClick={clear}
             className="text-xs text-gray-500 hover:text-gray-300 px-3 py-2 rounded-lg hover:bg-gray-800 transition-colors"
           >
-            Clear chat
+            대화 초기화
           </button>
         )}
       </div>
@@ -163,15 +171,15 @@ export function ChatRendererPage() {
         <div className="mb-4 space-y-3">
           <div className="bg-gray-900 border border-gray-700 rounded-lg overflow-hidden">
             <div className="border-b border-gray-700 px-3 py-1.5 text-xs text-gray-500 flex items-center justify-between">
-              <span>System Prompt Template</span>
-              <span className="text-gray-600">Type {'{'} to insert variables</span>
+              <span>시스템 프롬프트 템플릿</span>
+              <span className="text-gray-600">{'{'} 를 입력하여 변수 삽입</span>
             </div>
             <EventEmitterContext.Provider value={eventEmitter}>
               <PromptEditor
                 value={promptTemplate}
                 onChange={handleTemplateChange}
                 variableBlock={systemPromptVariables}
-                placeholder="Type your system prompt... e.g. You are a {{tone}} {{role}}. Always respond in {{language}}."
+                placeholder="시스템 프롬프트를 입력하세요... 예: 당신은 {{tone}} {{role}}입니다. 항상 {{language}}로 응답하세요."
               />
             </EventEmitterContext.Provider>
           </div>
@@ -197,7 +205,7 @@ export function ChatRendererPage() {
           {/* Resolved Preview */}
           {resolvedSystemPrompt.trim() && (
             <div className="text-xs text-gray-500 bg-gray-800/50 rounded px-3 py-2">
-              <span className="text-gray-600 mr-1">Preview:</span>
+              <span className="text-gray-600 mr-1">미리보기:</span>
               {resolvedSystemPrompt}
             </div>
           )}
@@ -208,7 +216,7 @@ export function ChatRendererPage() {
       <div className="flex-1 overflow-y-auto min-h-0 space-y-4 pb-4">
         {messages.length === 0 ? (
           <div className="flex flex-col items-center justify-center h-full text-center">
-            <p className="text-gray-500 mb-6">Try one of these prompts:</p>
+            <p className="text-gray-500 mb-6">이런 프롬프트를 시도해 보세요:</p>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-2xl">
               {examplePrompts.map((prompt) => (
                 <button
@@ -258,7 +266,7 @@ export function ChatRendererPage() {
             value={input}
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={handleKeyDown}
-            placeholder="Type a message... (Enter to send, Shift+Enter for newline)"
+            placeholder="메시지를 입력하세요... (Enter로 전송, Shift+Enter로 줄바꿈)"
             rows={1}
             className="flex-1 bg-gray-900 border border-gray-700 rounded-xl px-4 py-3 text-sm text-gray-200 placeholder-gray-600 resize-none focus:outline-none focus:border-blue-500 max-h-32"
             style={{ minHeight: '46px' }}
@@ -273,7 +281,7 @@ export function ChatRendererPage() {
               onClick={stop}
               className="px-4 py-3 bg-red-600 hover:bg-red-700 text-white text-sm font-medium rounded-xl transition-colors"
             >
-              Stop
+              중지
             </button>
           ) : (
             <button
@@ -281,7 +289,7 @@ export function ChatRendererPage() {
               disabled={!input.trim() || !apiKey.trim()}
               className="px-4 py-3 bg-blue-600 hover:bg-blue-700 disabled:bg-gray-700 disabled:text-gray-500 text-white text-sm font-medium rounded-xl transition-colors"
             >
-              Send
+              전송
             </button>
           )}
         </div>
