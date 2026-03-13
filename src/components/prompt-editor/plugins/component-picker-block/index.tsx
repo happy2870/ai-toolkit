@@ -48,28 +48,6 @@ interface ComponentPickerBlockProps {
   variableBlock?: VariableBlockType
 }
 
-function useTriggerMatch(trigger: string) {
-  return useCallback(
-    (text: string): MenuTextMatch | null => {
-      // Match trigger at end of text, possibly preceded by whitespace or start
-      const regex = new RegExp(
-        `(^|\\s|\\()([${trigger.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}]((?:[^\\s${trigger.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}]){0,75}))$`,
-      )
-      const match = regex.exec(text)
-      if (match !== null) {
-        const maybeLeadingWhitespace = match[1]
-        return {
-          leadOffset: match.index + maybeLeadingWhitespace.length,
-          matchingString: match[3],
-          replaceableString: match[2],
-        }
-      }
-      return null
-    },
-    [trigger],
-  )
-}
-
 export function ComponentPickerBlock({
   triggerString = '/',
   contextBlock,
@@ -80,7 +58,25 @@ export function ComponentPickerBlock({
   const [editor] = useLexicalComposerContext()
   const [queryString, setQueryString] = useState<string | null>(null)
 
-  const checkForTriggerMatch = useTriggerMatch(triggerString)
+  const checkForTriggerMatch = useCallback(
+    (text: string): MenuTextMatch | null => {
+      const escapedTrigger = triggerString.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+      const regex = new RegExp(
+        `(.*)(${escapedTrigger}((?:[^${escapedTrigger}\\s]{0,75})))$`,
+      )
+      const match = regex.exec(text)
+      if (match !== null) {
+        const leadingText = match[1]
+        return {
+          leadOffset: leadingText.length,
+          matchingString: match[3],
+          replaceableString: match[2],
+        }
+      }
+      return null
+    },
+    [triggerString],
+  )
 
   const options = useMemo(() => {
     const items: PickerOption[] = []
@@ -175,6 +171,7 @@ export function ComponentPickerBlock({
       onSelectOption={onSelectOption}
       triggerFn={checkForTriggerMatch}
       options={options}
+      anchorClassName="typeahead-anchor"
       menuRenderFn={(
         anchorElementRef,
         { selectedIndex, selectOptionAndCleanUp, setHighlightedIndex },

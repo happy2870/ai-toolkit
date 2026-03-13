@@ -30,6 +30,14 @@ export class VariableValueBlockNode extends TextNode {
     return true
   }
 
+  canInsertTextBefore(): boolean {
+    return false
+  }
+
+  canInsertTextAfter(): boolean {
+    return false
+  }
+
   static importJSON(serializedNode: SerializedTextNode): VariableValueBlockNode {
     return $createVariableValueBlockNode(serializedNode.text)
   }

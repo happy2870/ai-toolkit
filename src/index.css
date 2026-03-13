@@ -104,6 +104,11 @@
   text-decoration: underline;
 }
 
+/* Typeahead Anchor */
+.typeahead-anchor {
+  z-index: 9999;
+}
+
 /* Typeahead Menu */
 .typeahead-menu {
   background: #1f2937;
@@ -111,6 +116,8 @@
   border-radius: 8px;
   box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
   max-height: 280px;
+  min-width: 200px;
+  width: max-content;
   overflow-y: auto;
   padding: 4px;
   z-index: 50;

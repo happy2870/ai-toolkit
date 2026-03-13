@@ -26,6 +26,10 @@ export class CustomTextNode extends TextNode {
     return dom
   }
 
+  isSimpleText(): boolean {
+    return this.__mode === 0
+  }
+
   static importJSON(serializedNode: SerializedTextNode): CustomTextNode {
     const node = $createCustomTextNode(serializedNode.text)
     node.setFormat(serializedNode.format)
